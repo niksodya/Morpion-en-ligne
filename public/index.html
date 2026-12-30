@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Morpion en ligne — 5 alignés</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>⭕ Morpion en ligne ❌</h1><p>5 alignés · plateau sans limites</p></header>
+
+<section id="home">
+  <div class="card" id="authCard">
+    <h2>👤 Mon compte</h2>
+    <div id="authForm">
+      <label>Nom <input id="authName" maxlength="24" placeholder="Ex : Wikensley" autocomplete="username"></label>
+      <label>Mot de passe <input id="authPass" type="password" maxlength="128" placeholder="4 caractères minimum" autocomplete="current-password"></label>
+      <div class="row center">
+        <button id="login">Se connecter</button>
+        <button id="register" class="ghost">Créer un compte</button>
+      </div>
+    </div>
+    <div id="authDone" hidden>
+      <p>Connecté : <b id="myAccountName"></b></p>
+      <button id="logout" class="ghost">Se déconnecter</button>
+    </div>
+  </div>
+
+  <div class="card" id="lobbyCard" hidden>
+    <h2>🟢 Joueurs</h2>
+    <div id="playersList"></div>
+    <h2>🏆 Classement</h2>
+    <div id="leaderboard"></div>
+    <h2>📜 Mon historique</h2>
+    <div id="history"></div>
+  </div>
+
+  <div class="card">
+    <h2>Partie privée (code)</h2>
+    <label>Ton nom <input id="name" maxlength="24" placeholder="Ex : Wikensley"></label>
+    <button id="create">Créer une partie</button>
+    <div class="row"><input id="joinCode" placeholder="Code de la partie" maxlength="6"><button id="join">Rejoindre</button></div>
+    <p class="hint">Sans compte, tu joues en invité. Avec un compte, tes victoires comptent au classement.</p>
+  </div>
+  <p id="error" class="error"></p>
+  <p id="info" class="info"></p>
+</section>
+
+<div id="challengeBanner" hidden>
+  <p id="challengeText"></p>
+  <div class="row center">
+    <button id="challengeAccept">Accepter le défi</button>
+    <button id="challengeRefuse" class="danger">Refuser</button>
+  </div>
+</div>
+
+<section id="game" hidden>
+  <div id="scorebar"></div>
+  <p id="status"></p>
+  <p id="timers"></p>
+  <div id="boardWrap"><div id="board"></div></div>
+  <div class="row center">
+    <button id="zoomOut">−</button><button id="centerBtn">Centrer</button><button id="zoomIn">+</button>
+  </div>
+  <p class="hint">Glisse pour déplacer le plateau · double-clic / double-tap sur une case pour jouer</p>
+  <div class="row center">
+    <button id="rematch" hidden>Revanche</button>
+    <button id="abandon" class="danger">Abandonner</button>
+    <button class="ghost" id="quitGame">Quitter</button>
+  </div>
+  <div id="chatBox">
+    <div id="chatLog"></div>
+    <div class="row"><input id="chatInput" placeholder="Message à ton adversaire…" maxlength="300"><button id="chatSend">Envoyer</button></div>
+    <div class="row quick">
+      <button data-q="Bien joué ! 👏">Bien joué ! 👏</button>
+      <button data-q="Tu prépares un 3×3 ? 👀">Tu prépares un 3×3 ? 👀</button>
+      <button data-q="Revanche ?">Revanche ?</button>
+    </div>
+  </div>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

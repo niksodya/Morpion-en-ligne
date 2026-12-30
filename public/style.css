@@ -1,0 +1,25 @@
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;text-align:center}
+header{padding:16px}h1{margin:0;font-size:1.6rem}header p{color:#94a3b8;margin:4px}
+section{max-width:640px;margin:auto;padding:12px}
+.card{background:#1e293b;border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;margin:10px}input,select{padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff;font-size:1rem;text-transform:none}
+#joinCode{text-transform:uppercase}
+button{padding:12px 18px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:1rem;cursor:pointer;margin:4px}
+button:active{transform:scale(.97)}.ghost{background:#334155}.danger{background:#b91c1c}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap}.row input{flex:1;min-width:140px}
+.error{color:#f87171;min-height:1.2em}.hint{color:#94a3b8;font-size:.85rem}
+#scorebar{font-size:1.1rem;font-weight:700}#status{font-size:1.05rem}#timers{color:#fbbf24;font-variant-numeric:tabular-nums}
+#boardWrap{overflow:hidden;background:#020617;border:2px solid #334155;border-radius:12px;height:min(70vh,560px);touch-action:none;position:relative}
+#board{position:absolute;inset:0}
+.cell{position:absolute;border:1px solid #1e293b;display:flex;align-items:center;justify-content:center;font-weight:800;user-select:none}
+.cell.x{color:#38bdf8}.cell.o{color:#fb7185}.cell.win{background:#14532d}
+#chatBox{background:#1e293b;border-radius:14px;padding:12px;margin:14px 0;text-align:left}
+#chatLog{max-height:180px;overflow-y:auto;margin-bottom:8px}#chatLog div{margin:4px 0}
+.quick button{background:#334155;font-size:.85rem;padding:8px 10px}
+ul{text-align:left;display:inline-block}
+.info{color:#4ade80;min-height:1.2em}
+#lobbyCard{text-align:left}#lobbyCard h2{margin:14px 0 6px}
+.playerRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #334155}
+.playerRow button{padding:8px 14px;margin:0}
+#leaderboard ol,#history ul{margin:6px 0;padding-left:22px;text-align:left}
+#challengeBanner{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#1e293b;border:2px solid #f59e0b;border-radius:14px;padding:14px 18px;z-index:10;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:92vw}
