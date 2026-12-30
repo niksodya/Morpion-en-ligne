@@ -173,7 +173,7 @@ function roomState(room) {
     players: room.players.map(p => ({ name: p.name, symbol: p.symbol, connected: !!p.ws })),
     board: [...room.board.entries()].map(([k, v]) => { const [x, y] = k.split(',').map(Number); return { x, y, s: v }; }),
     turn: room.turn, winner: room.winner, winLine: room.winLine, manche: room.manche,
-    score: room.score, startedAt: room.startedAt, moveDeadline: room.moveDeadline,
+    score: room.score, startedAt: room.startedAt, endedAt: room.endedAt, endText: room.endText, moveDeadline: room.moveDeadline,
     chat: room.chat.slice(-50)
   };
 }
@@ -193,7 +193,7 @@ function checkWin(board, x, y, s) {
 }
 function newRoom(code) {
   const room = { code, players: [], spectators: [], board: new Map(), turn: 'X', winner: null, winLine: null,
-    manche: 1, score: { X: 0, O: 0 }, chat: [], startedAt: null, moveDeadline: null, timer: null, recordedManche: 0 };
+    manche: 1, score: { X: 0, O: 0 }, chat: [], startedAt: null, endedAt: null, endText: null, moveDeadline: null, timer: null, recordedManche: 0 };
   rooms.set(code, room);
   return room;
 }
@@ -212,6 +212,7 @@ function startMoveTimer(room) {
 }
 function finishManche(room, winnerSymbol, text) {
   room.winner = winnerSymbol; room.score[winnerSymbol]++;
+  room.endedAt = Date.now(); room.endText = text;
   clearTimeout(room.timer); room.moveDeadline = null;
   broadcast(room, { type: 'chat', name: 'Système', text });
   recordResult(room, winnerSymbol);
@@ -352,7 +353,7 @@ wss.on('connection', (ws) => {
       if (!room.winner) return;
       room.board.clear(); room.winner = null; room.winLine = null; room.manche++;
       room.turn = room.manche % 2 === 1 ? 'X' : 'O';
-      room.startedAt = Date.now(); startMoveTimer(room); pushState(room); pushLobby();
+      room.startedAt = Date.now(); room.endedAt = null; room.endText = null; startMoveTimer(room); pushState(room); pushLobby();
     } else if (msg.type === 'abandon' && me.room && me.symbol) {
       const room = me.room; if (room.winner) return;
       const other = room.players.find(p => p.symbol !== me.symbol);

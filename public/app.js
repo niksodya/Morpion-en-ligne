@@ -7,6 +7,7 @@ let ws, mySymbol = null, myName = '', state = null;
 let cell = 44, camX = 0, camY = 0; // caméra : coordonnées monde au centre
 
 let accountName = null, pendingChallenge = null;
+let pendingMove = null, unreadChat = 0;
 const SCREENS = { home: 'home', players: 'screenPlayers', ranking: 'screenRanking', history: 'screenHistory' };
 let currentScreen = 'home';
 function showScreen(name) {
@@ -88,7 +89,13 @@ $('register').onclick = () => send({ type: 'register', name: $('authName').value
 $('logout').onclick = () => send({ type: 'logout', token: localStorage.getItem('morpionToken') });
 $('challengeAccept').onclick = () => { send({ type: 'challengeRespond', id: pendingChallenge, accept: true }); $('challengeBanner').hidden = true; };
 $('challengeRefuse').onclick = () => { send({ type: 'challengeRespond', id: pendingChallenge, accept: false }); $('challengeBanner').hidden = true; };
-$('quitGame').onclick = () => { send({ type: 'leave' }); setTabbar(!!accountName); showScreen(accountName ? 'players' : 'home'); state = null; mySymbol = null; $('chatLog').innerHTML = ''; delete $('chatLog').dataset.loaded; send({ type: 'lobby' }); };
+function quitToLobby() { send({ type: 'leave' }); setTabbar(!!accountName); showScreen(accountName ? 'players' : 'home'); state = null; mySymbol = null; pendingMove = null; unreadChat = 0; updateChatBadge(); $('chatPanel').hidden = true; $('endOverlay').hidden = true; $('chatLog').innerHTML = ''; delete $('chatLog').dataset.loaded; send({ type: 'lobby' }); }
+$('quitGame').onclick = quitToLobby;
+$('endQuit').onclick = quitToLobby;
+$('endRematch').onclick = () => send({ type: 'rematch' });
+function updateChatBadge() { const b = $('chatBadge'); b.hidden = unreadChat <= 0; b.textContent = unreadChat > 99 ? '99+' : unreadChat; }
+$('chatFab').onclick = () => { const panel = $('chatPanel'); panel.hidden = !panel.hidden; if (!panel.hidden) { unreadChat = 0; updateChatBadge(); $('chatLog').scrollTop = 1e9; $('chatInput').focus(); } };
+$('chatClose').onclick = () => { $('chatPanel').hidden = true; };
 connect(); // connexion immédiate : reprise de session + lobby
 const send = o => connect(() => ws.send(JSON.stringify(o)));
 const getName = () => { myName = accountName || $('name').value.trim(); if (!myName) { $('error').textContent = 'Entre ton nom.'; return null; } return myName; };
@@ -101,7 +108,8 @@ $('chatSend').onclick = sendChat;
 $('chatInput').onkeydown = e => { if (e.key === 'Enter') sendChat(); };
 document.querySelectorAll('.quick button').forEach(b => b.onclick = () => send({ type: 'chat', text: b.dataset.q }));
 function sendChat() { const t = $('chatInput').value.trim(); if (t) { send({ type: 'chat', text: t }); $('chatInput').value = ''; } }
-function addChat(name, text) {
+function addChat(name, text, historical) {
+  if (!historical && name !== myName && name !== 'Système' && $('chatPanel').hidden) { unreadChat++; updateChatBadge(); }
   const d = document.createElement('div');
   d.className = 'msg' + (name === myName ? ' me' : '');
   d.innerHTML = `<b></b><span></span>`;
@@ -112,7 +120,9 @@ function addChat(name, text) {
 function showGame(code) {
   for (const id of Object.values(SCREENS)) $(id).hidden = true;
   $('game').hidden = false; setTabbar(false);
-  $('status').textContent = `Code de la partie : ${code} — partage-le à ton adversaire`;
+  pendingMove = null; unreadChat = 0; updateChatBadge();
+  $('chatPanel').hidden = true; $('endOverlay').hidden = true;
+  $('status').textContent = 'En attente d\'un adversaire…';
 }
 // ---------- Plateau sans limites ----------
 const boardEl = $('board'), wrap = $('boardWrap');
@@ -122,13 +132,25 @@ function render() {
   const card = (p, sym, pts, side) => `<div class="player-card ${side}${state.turn === sym && !state.winner && state.players.length > 1 ? ' turn' : ''}"><span class="sym ${sym.toLowerCase()}">${sym}</span><span class="who"><b>${esc(p ? p.name : 'En attente…')}</b><small>${state.winner === sym ? 'Vainqueur' : state.turn === sym && state.players.length > 1 && !state.winner ? 'À jouer' : 'Joueur ' + sym}</small></span><span class="pts">${pts}</span></div>`;
   $('scorebar').innerHTML = card(px, 'X', state.score.X, 'left') +
     `<div class="score-mid">Manche<b>${state.manche}</b></div>` + card(po, 'O', state.score.O, 'right');
+  const winnerName = state.winner ? (state.players.find(p => p.symbol === state.winner) || {}).name : null;
   $('status').textContent = state.winner
-    ? `${(state.players.find(p => p.symbol === state.winner) || {}).name} gagne la manche ! Code : ${state.code}`
-    : state.players.length < 2 ? `En attente d'un adversaire… Code : ${state.code}`
-    : state.turn === mySymbol ? 'À toi de jouer !' : `Au tour de ${(state.players.find(p => p.symbol === state.turn) || {}).name}…`;
+    ? `${winnerName} gagne la manche !`
+    : state.players.length < 2 ? `En attente d'un adversaire… Code à partager : ${state.code}`
+    : state.turn === mySymbol ? (pendingMove ? 'Case marquée — clique encore la même case pour valider.' : 'À toi de jouer ! Clique une case pour la marquer.') : `Au tour de ${(state.players.find(p => p.symbol === state.turn) || {}).name}…`;
   $('rematch').hidden = !state.winner || !mySymbol;
+  $('abandon').hidden = !!state.winner;
+  // Écran de fin pour les deux joueurs, chronomètre figé
+  const showEnd = !!state.winner && !!mySymbol;
+  $('endOverlay').hidden = !showEnd;
+  if (showEnd) {
+    $('endTitle').textContent = state.winner === mySymbol ? 'Tu gagnes la manche !' : `${winnerName} gagne la manche`;
+    $('endText').textContent = state.endText || `Manche ${state.manche} terminée.`;
+    const dur = state.startedAt && state.endedAt ? Math.max(0, Math.floor((state.endedAt - state.startedAt) / 1000)) : null;
+    $('endMeta').textContent = `Score ${state.score.X} – ${state.score.O}` + (dur !== null ? ` · Durée ${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')}` : '');
+  }
+  if (pendingMove && (state.winner || state.turn !== mySymbol || state.board.some(m => m.x === pendingMove.x && m.y === pendingMove.y))) pendingMove = null;
   if (state.chat && !$('chatLog').dataset.loaded) {
-    state.chat.forEach(c => addChat(c.name, c.text)); $('chatLog').dataset.loaded = 1;
+    state.chat.forEach(c => addChat(c.name, c.text, true)); $('chatLog').dataset.loaded = 1;
   }
   drawBoard();
 }
@@ -143,14 +165,15 @@ function drawBoard() {
   const y0 = Math.floor(camY - H / 2 / cell), y1 = Math.ceil(camY + H / 2 / cell);
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     const d = document.createElement('div');
-    d.className = 'cell' + (marks.has(`${x},${y}`) ? ' ' + marks.get(`${x},${y}`).toLowerCase() : '') + (win.has(`${x},${y}`) ? ' win' : '') + (`${x},${y}` === lastKey ? ' last' : '');
+    const isPending = pendingMove && pendingMove.x === x && pendingMove.y === y && !marks.has(`${x},${y}`);
+    d.className = 'cell' + (marks.has(`${x},${y}`) ? ' ' + marks.get(`${x},${y}`).toLowerCase() : '') + (win.has(`${x},${y}`) ? ' win' : '') + (`${x},${y}` === lastKey ? ' last' : '') + (isPending ? ' pending ' + (mySymbol || '').toLowerCase() : '');
     d.style.cssText = `left:${W / 2 + (x - camX) * cell}px;top:${H / 2 + (y - camY) * cell}px;width:${cell}px;height:${cell}px;font-size:${cell * 0.65}px`;
-    d.textContent = marks.get(`${x},${y}`) || '';
+    d.textContent = marks.get(`${x},${y}`) || (isPending ? mySymbol : '');
     d.dataset.x = x; d.dataset.y = y;
     boardEl.appendChild(d);
   }
 }
-let drag = null, lastTap = { t: 0, x: null, y: null };
+let drag = null;
 wrap.addEventListener('pointerdown', e => { drag = { px: e.clientX, py: e.clientY, camX, camY, moved: false }; });
 wrap.addEventListener('pointermove', e => {
   if (!drag) return;
@@ -161,11 +184,16 @@ wrap.addEventListener('pointermove', e => {
 wrap.addEventListener('pointerup', e => {
   const wasDrag = drag && drag.moved; drag = null;
   if (wasDrag || !e.target.dataset.x) return;
-  const x = +e.target.dataset.x, y = +e.target.dataset.y, now = Date.now();
-  if (lastTap.x === x && lastTap.y === y && now - lastTap.t < 450) {
-    if (mySymbol && state && state.turn === mySymbol && !state.winner) send({ type: 'move', x, y });
-    lastTap = { t: 0, x: null, y: null };
-  } else lastTap = { t: now, x, y };
+  if (!mySymbol || !state || state.turn !== mySymbol || state.winner || state.players.length < 2) return;
+  const x = +e.target.dataset.x, y = +e.target.dataset.y;
+  if (state.board.some(m => m.x === x && m.y === y)) return; // case occupée
+  if (pendingMove && pendingMove.x === x && pendingMove.y === y) {
+    pendingMove = null;
+    send({ type: 'move', x, y }); // 2e clic sur la même case : valider
+  } else {
+    pendingMove = { x, y }; // 1er clic : marquer / déplacer la marque
+    render();
+  }
 });
 $('zoomIn').onclick = () => { cell = Math.min(90, cell + 8); drawBoard(); };
 $('zoomOut').onclick = () => { cell = Math.max(22, cell - 8); drawBoard(); };
@@ -181,7 +209,10 @@ setInterval(() => {
   if (!state || $('game').hidden) return;
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let txt = '';
-  if (state.startedAt) txt += `Partie ${fmt((Date.now() - state.startedAt) / 1000)}`;
+  if (state.startedAt) {
+    const end = state.winner ? (state.endedAt || state.startedAt) : Date.now();
+    txt += state.winner ? `Durée ${fmt((end - state.startedAt) / 1000)}` : `Partie ${fmt((end - state.startedAt) / 1000)}`;
+  }
   if (state.moveDeadline && !state.winner) txt += ` · Coup : ${Math.max(0, Math.ceil((state.moveDeadline - Date.now()) / 1000))} s`;
   $('timers').textContent = txt;
 }, 500);

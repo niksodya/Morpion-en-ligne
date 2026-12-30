@@ -130,15 +130,31 @@
       <button id="centerBtn">Centrer</button>
       <button id="zoomIn" aria-label="Zoom avant">+</button>
     </div>
+    <div id="endOverlay" hidden>
+      <div class="end-card" role="dialog" aria-label="Fin de manche">
+        <div class="end-icon">🏆</div>
+        <h2 id="endTitle">Manche terminée</h2>
+        <p id="endText"></p>
+        <p id="endMeta"></p>
+        <div class="row center">
+          <button id="endRematch" class="primary big">Revanche</button>
+          <button id="endQuit" class="ghost">Quitter</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="hint center">Glisse pour déplacer le plateau · double-tap sur une case pour jouer</p>
+  <p class="hint center" id="playHint">Glisse pour déplacer le plateau · 1er clic : marquer la case · 2e clic sur la même case : valider</p>
   <div class="row center actions">
     <button id="rematch" class="primary" hidden>Revanche</button>
     <button id="abandon" class="danger">Abandonner</button>
     <button class="ghost" id="quitGame">Quitter</button>
   </div>
-  <div id="chatBox" class="card">
-    <div class="card-head"><h2>Chat</h2><span class="tag">Adversaire</span></div>
+  <button id="chatFab" aria-label="Ouvrir le chat" title="Chat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10.5h8M8 14h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span id="chatBadge" hidden>0</span>
+  </button>
+  <div id="chatPanel" class="card" hidden>
+    <div class="card-head"><h2>Chat</h2><span class="tag">Adversaire</span><button id="chatClose" class="ghost chat-close" aria-label="Fermer le chat">✕</button></div>
     <div id="chatLog"></div>
     <div class="row">
       <input id="chatInput" class="grow" placeholder="Message à ton adversaire…" maxlength="300">
