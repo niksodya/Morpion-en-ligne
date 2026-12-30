@@ -7,6 +7,24 @@ let ws, mySymbol = null, myName = '', state = null;
 let cell = 44, camX = 0, camY = 0; // caméra : coordonnées monde au centre
 
 let accountName = null, pendingChallenge = null;
+const SCREENS = { home: 'home', players: 'screenPlayers', ranking: 'screenRanking', history: 'screenHistory' };
+let currentScreen = 'home';
+function showScreen(name) {
+  currentScreen = name;
+  for (const [key, id] of Object.entries(SCREENS)) $(id).hidden = key !== name;
+  $('game').hidden = true;
+  document.querySelectorAll('#tabbar [data-screen]').forEach(b => {
+    const active = b.dataset.screen === name;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  window.scrollTo({ top: 0 });
+}
+function setTabbar(visible) {
+  $('tabbar').hidden = !visible;
+  document.body.classList.toggle('has-tabbar', visible);
+}
+document.querySelectorAll('#tabbar [data-screen]').forEach(b => b.onclick = () => showScreen(b.dataset.screen));
 function connect(cb) {
   if (ws && ws.readyState === 1) return cb();
   ws = new WebSocket(SERVER);
@@ -21,18 +39,18 @@ function connect(cb) {
     if (m.type === 'auth') {
       accountName = m.name; myName = m.name;
       if (m.token) localStorage.setItem('morpionToken', m.token);
-      $('authForm').hidden = true; $('authDone').hidden = false; $('lobbyCard').hidden = false;
-      $('myAccountName').textContent = m.name; $('name').value = m.name; $('error').textContent = '';
+      $('authForm').hidden = true; $('authDone').hidden = false; setTabbar(true); if ($('game').hidden) showScreen('players');
+      $('myAccountName').textContent = m.name; $('avatarLetter').textContent = m.name.charAt(0).toUpperCase(); $('name').value = m.name; $('error').textContent = '';
     }
     if (m.type === 'authExpired') localStorage.removeItem('morpionToken');
     if (m.type === 'loggedOut') {
       accountName = null; localStorage.removeItem('morpionToken');
-      $('authForm').hidden = false; $('authDone').hidden = true; $('lobbyCard').hidden = true;
+      $('authForm').hidden = false; $('authDone').hidden = true; setTabbar(false); showScreen('home');
     }
     if (m.type === 'lobby') renderLobby(m);
     if (m.type === 'challengeReceived') {
       pendingChallenge = m.id;
-      $('challengeText').textContent = `⚔️ ${m.from} te défie !`;
+      $('challengeText').textContent = `${m.from} te défie en duel !`;
       $('challengeBanner').hidden = false;
     }
     if (m.type === 'challengeSent') $('info').textContent = `Défi envoyé à ${m.to}… en attente de sa réponse.`;
@@ -45,25 +63,32 @@ function connect(cb) {
 }
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 function renderLobby(m) {
-  const icons = { online: '🟢 en ligne', playing: '🎮 en partie', offline: '⚪ hors ligne' };
+  const labels = { online: 'En ligne', playing: 'En partie', offline: 'Hors ligne' };
+  const onlineCount = m.players.filter(p => p.status !== 'offline').length;
+  $('playersSummary').textContent = `${onlineCount} joueur${onlineCount > 1 ? 's' : ''} connecté${onlineCount > 1 ? 's' : ''} · ${m.players.length} inscrit${m.players.length > 1 ? 's' : ''} au total. Défie un joueur en ligne en un clic.`;
   $('playersList').innerHTML = m.players.length ? m.players.map(p =>
-    `<div class="playerRow"><span>${esc(p.name)}${p.me ? ' (toi)' : ''} — ${icons[p.status]} · ${p.wins}V/${p.losses}D</span>` +
-    (p.status === 'online' && !p.me ? `<button data-challenge="${esc(p.name)}">Défier</button>` : '') + '</div>').join('')
-    : '<p class="hint">Aucun joueur inscrit pour l\'instant.</p>';
+    `<div class="playerRow${p.me ? ' me' : ''}"><span class="p-avatar">${esc(p.name.charAt(0).toUpperCase())}<i class="dot ${p.status}"></i></span><span class="who"><b>${esc(p.name)}${p.me ? ' <em class="you">Toi</em>' : ''}</b><small class="st-${p.status}">${labels[p.status]}</small><small>${p.wins} victoire${p.wins > 1 ? 's' : ''} · ${p.losses} défaite${p.losses > 1 ? 's' : ''}</small></span>` +
+    (p.status === 'online' && !p.me ? `<button class="primary challenge-btn" data-challenge="${esc(p.name)}">⚔ Défier</button>` : '') + '</div>').join('')
+    : '<p class="empty">Aucun joueur inscrit pour l\'instant.</p>';
   document.querySelectorAll('[data-challenge]').forEach(b => b.onclick = () => send({ type: 'challenge', to: b.dataset.challenge }));
-  $('leaderboard').innerHTML = m.leaderboard.length ? '<ol>' + m.leaderboard.map((p, i) =>
-    `<li>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : ''} ${esc(p.name)} — ${p.wins} victoire(s), ${p.losses} défaite(s), ${p.played} partie(s)</li>`).join('') + '</ol>'
-    : '<p class="hint">Pas encore de parties classées.</p>';
-  $('history').innerHTML = m.history.length ? '<ul>' + m.history.map(h =>
-    `<li>${h.result === 'win' ? '✅ Victoire' : '❌ Défaite'} contre ${esc(h.opponent)} · ${new Date(h.date).toLocaleDateString('fr-FR')}</li>`).join('') + '</ul>'
-    : '<p class="hint">Aucune partie jouée avec ce compte.</p>';
+  const medals = ['🥇', '🥈', '🥉'];
+  $('leaderboard').innerHTML = m.leaderboard.length ? m.leaderboard.map((p, i) =>
+    `<div class="rankRow${i < 3 ? ' top' + (i + 1) : ''}${accountName && p.name === accountName ? ' me' : ''}"><span class="rank">${medals[i] || (i + 1)}</span><span class="who"><b>${esc(p.name)}${accountName && p.name === accountName ? ' <em class="you">Toi</em>' : ''}</b></span><span class="num wins">${p.wins}</span><span class="num">${p.losses}</span><span class="num">${p.played}</span></div>`).join('')
+    : '<p class="empty">Pas encore de parties classées.</p>';
+  const wins = m.history.filter(h => h.result === 'win').length;
+  $('historySummary').textContent = m.history.length
+    ? `${wins} victoire${wins > 1 ? 's' : ''} · ${m.history.length - wins} défaite${m.history.length - wins > 1 ? 's' : ''} sur ${m.history.length > 1 ? 'tes ' + m.history.length + ' dernières manches' : 'ta dernière manche'}.`
+    : 'Tes dernières manches jouées avec ce compte.';
+  $('history').innerHTML = m.history.length ? m.history.map(h =>
+    `<div class="histRow"><span class="p-avatar">${esc(h.opponent.charAt(0).toUpperCase())}</span><span class="who"><b>${esc(h.opponent)}</b><small>${new Date(h.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${h.manche ? ' · Manche ' + h.manche : ''}</small></span><span class="res ${h.result === 'win' ? 'win' : 'loss'}">${h.result === 'win' ? 'Victoire' : 'Défaite'}</span></div>`).join('')
+    : '<p class="empty">Aucune partie jouée avec ce compte. Défie un joueur pour commencer.</p>';
 }
 $('login').onclick = () => send({ type: 'login', name: $('authName').value.trim(), password: $('authPass').value });
 $('register').onclick = () => send({ type: 'register', name: $('authName').value.trim(), password: $('authPass').value });
 $('logout').onclick = () => send({ type: 'logout', token: localStorage.getItem('morpionToken') });
 $('challengeAccept').onclick = () => { send({ type: 'challengeRespond', id: pendingChallenge, accept: true }); $('challengeBanner').hidden = true; };
 $('challengeRefuse').onclick = () => { send({ type: 'challengeRespond', id: pendingChallenge, accept: false }); $('challengeBanner').hidden = true; };
-$('quitGame').onclick = () => { send({ type: 'leave' }); $('game').hidden = true; $('home').hidden = false; state = null; mySymbol = null; $('chatLog').innerHTML = ''; delete $('chatLog').dataset.loaded; send({ type: 'lobby' }); };
+$('quitGame').onclick = () => { send({ type: 'leave' }); setTabbar(!!accountName); showScreen(accountName ? 'players' : 'home'); state = null; mySymbol = null; $('chatLog').innerHTML = ''; delete $('chatLog').dataset.loaded; send({ type: 'lobby' }); };
 connect(); // connexion immédiate : reprise de session + lobby
 const send = o => connect(() => ws.send(JSON.stringify(o)));
 const getName = () => { myName = accountName || $('name').value.trim(); if (!myName) { $('error').textContent = 'Entre ton nom.'; return null; } return myName; };
@@ -78,13 +103,15 @@ document.querySelectorAll('.quick button').forEach(b => b.onclick = () => send({
 function sendChat() { const t = $('chatInput').value.trim(); if (t) { send({ type: 'chat', text: t }); $('chatInput').value = ''; } }
 function addChat(name, text) {
   const d = document.createElement('div');
-  d.innerHTML = `<b></b> : <span></span>`;
+  d.className = 'msg' + (name === myName ? ' me' : '');
+  d.innerHTML = `<b></b><span></span>`;
   d.querySelector('b').textContent = name; d.querySelector('span').textContent = text;
   $('chatLog').appendChild(d); $('chatLog').scrollTop = 1e9;
 }
 
 function showGame(code) {
-  $('home').hidden = true; $('game').hidden = false;
+  for (const id of Object.values(SCREENS)) $(id).hidden = true;
+  $('game').hidden = false; setTabbar(false);
   $('status').textContent = `Code de la partie : ${code} — partage-le à ton adversaire`;
 }
 // ---------- Plateau sans limites ----------
@@ -92,9 +119,11 @@ const boardEl = $('board'), wrap = $('boardWrap');
 function render() {
   if (!state) return;
   const [px, po] = [state.players.find(p => p.symbol === 'X'), state.players.find(p => p.symbol === 'O')];
-  $('scorebar').textContent = `Manche ${state.manche} · ${px ? px.name : '?'} (X) ${state.score.X} — ${state.score.O} ${po ? po.name : 'en attente…'} (O)`;
+  const card = (p, sym, pts, side) => `<div class="player-card ${side}${state.turn === sym && !state.winner && state.players.length > 1 ? ' turn' : ''}"><span class="sym ${sym.toLowerCase()}">${sym}</span><span class="who"><b>${esc(p ? p.name : 'En attente…')}</b><small>${state.winner === sym ? 'Vainqueur' : state.turn === sym && state.players.length > 1 && !state.winner ? 'À jouer' : 'Joueur ' + sym}</small></span><span class="pts">${pts}</span></div>`;
+  $('scorebar').innerHTML = card(px, 'X', state.score.X, 'left') +
+    `<div class="score-mid">Manche<b>${state.manche}</b></div>` + card(po, 'O', state.score.O, 'right');
   $('status').textContent = state.winner
-    ? `🏆 ${(state.players.find(p => p.symbol === state.winner) || {}).name} gagne ! Code : ${state.code}`
+    ? `${(state.players.find(p => p.symbol === state.winner) || {}).name} gagne la manche ! Code : ${state.code}`
     : state.players.length < 2 ? `En attente d'un adversaire… Code : ${state.code}`
     : state.turn === mySymbol ? 'À toi de jouer !' : `Au tour de ${(state.players.find(p => p.symbol === state.turn) || {}).name}…`;
   $('rematch').hidden = !state.winner || !mySymbol;
@@ -107,12 +136,14 @@ function drawBoard() {
   const W = wrap.clientWidth, H = wrap.clientHeight;
   const marks = new Map((state ? state.board : []).map(m => [`${m.x},${m.y}`, m.s]));
   const win = new Set((state && state.winLine ? state.winLine : []).map(m => `${m.x},${m.y}`));
+  const lastM = state && state.board.length ? state.board[state.board.length - 1] : null;
+  const lastKey = lastM ? `${lastM.x},${lastM.y}` : '';
   boardEl.innerHTML = '';
   const x0 = Math.floor(camX - W / 2 / cell), x1 = Math.ceil(camX + W / 2 / cell);
   const y0 = Math.floor(camY - H / 2 / cell), y1 = Math.ceil(camY + H / 2 / cell);
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     const d = document.createElement('div');
-    d.className = 'cell' + (marks.has(`${x},${y}`) ? ' ' + marks.get(`${x},${y}`).toLowerCase() : '') + (win.has(`${x},${y}`) ? ' win' : '');
+    d.className = 'cell' + (marks.has(`${x},${y}`) ? ' ' + marks.get(`${x},${y}`).toLowerCase() : '') + (win.has(`${x},${y}`) ? ' win' : '') + (`${x},${y}` === lastKey ? ' last' : '');
     d.style.cssText = `left:${W / 2 + (x - camX) * cell}px;top:${H / 2 + (y - camY) * cell}px;width:${cell}px;height:${cell}px;font-size:${cell * 0.65}px`;
     d.textContent = marks.get(`${x},${y}`) || '';
     d.dataset.x = x; d.dataset.y = y;
@@ -150,8 +181,8 @@ setInterval(() => {
   if (!state || $('game').hidden) return;
   const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   let txt = '';
-  if (state.startedAt) txt += `⏳ Partie : ${fmt((Date.now() - state.startedAt) / 1000)}`;
-  if (state.moveDeadline && !state.winner) txt += ` · ⏱ Coup : ${Math.max(0, Math.ceil((state.moveDeadline - Date.now()) / 1000))} s`;
+  if (state.startedAt) txt += `Partie ${fmt((Date.now() - state.startedAt) / 1000)}`;
+  if (state.moveDeadline && !state.winner) txt += ` · Coup : ${Math.max(0, Math.ceil((state.moveDeadline - Date.now()) / 1000))} s`;
   $('timers').textContent = txt;
 }, 500);
 drawBoard();

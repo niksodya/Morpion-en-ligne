@@ -3,74 +3,147 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Morpion en ligne — 5 alignés</title>
+<meta name="theme-color" content="#0b1020">
+<title>Morpion — 5 alignés en ligne</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Cpath d='M14 14 L30 30 M30 14 L14 30' stroke='%2322d3ee' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='43' cy='43' r='11' fill='none' stroke='%23fb7185' stroke-width='6'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>⭕ Morpion en ligne ❌</h1><p>5 alignés · plateau sans limites</p></header>
+<div class="glow glow-a"></div><div class="glow glow-b"></div>
 
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Morpion">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="15" fill="#111a33"/>
+      <path d="M21 8v48M43 8v48M8 21h48M8 43h48" stroke="#26365e" stroke-width="2"/>
+      <path d="M11 11 L26 26 M26 11 L11 26" stroke="#22d3ee" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="43" cy="43" r="10" fill="none" stroke="#fb7185" stroke-width="5.5"/>
+    </svg>
+    <span class="wordmark">MORPION<em>5 alignés · en ligne</em></span>
+  </a>
+  <span class="live-pill"><i></i>En ligne</span>
+</header>
+
+<main>
 <section id="home">
-  <div class="card" id="authCard">
-    <h2>👤 Mon compte</h2>
-    <div id="authForm">
-      <label>Nom <input id="authName" maxlength="24" placeholder="Ex : Wikensley" autocomplete="username"></label>
-      <label>Mot de passe <input id="authPass" type="password" maxlength="128" placeholder="4 caractères minimum" autocomplete="current-password"></label>
-      <div class="row center">
-        <button id="login">Se connecter</button>
-        <button id="register" class="ghost">Créer un compte</button>
+  <div class="hero">
+    <h1>Aligne <span class="accent">5 symboles</span>,<br>sur un plateau sans limites.</h1>
+    <p>Défie un joueur en un clic, ou crée une partie privée et partage le code. Le premier qui aligne cinq X ou cinq O remporte la manche.</p>
+    <div class="chips">
+      <span>Plateau illimité</span><span>60 s par coup</span><span>Chat en partie</span><span>Classement</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="authCard">
+      <div class="card-head"><h2>Mon compte</h2><span class="tag">Classement</span></div>
+      <div id="authForm">
+        <label>Nom
+          <input id="authName" maxlength="24" placeholder="Ex : Wikensley" autocomplete="username">
+        </label>
+        <label>Mot de passe
+          <input id="authPass" type="password" maxlength="128" placeholder="4 caractères minimum" autocomplete="current-password">
+        </label>
+        <div class="row">
+          <button id="login" class="primary grow">Se connecter</button>
+          <button id="register" class="ghost grow">Créer un compte</button>
+        </div>
+        <p class="hint">Avec un compte, tes victoires comptent au classement et tu peux défier les joueurs en ligne.</p>
+      </div>
+      <div id="authDone" hidden>
+        <div class="account-line">
+          <span class="avatar" id="avatarLetter">?</span>
+          <div><small>Connecté en tant que</small><b id="myAccountName"></b></div>
+        </div>
+        <button id="logout" class="ghost wide">Se déconnecter</button>
       </div>
     </div>
-    <div id="authDone" hidden>
-      <p>Connecté : <b id="myAccountName"></b></p>
-      <button id="logout" class="ghost">Se déconnecter</button>
+
+    <div class="card play-card">
+      <div class="card-head"><h2>Partie privée</h2><span class="tag tag-rose">Code</span></div>
+      <label>Ton nom
+        <input id="name" maxlength="24" placeholder="Ex : Wikensley">
+      </label>
+      <button id="create" class="primary wide big">Créer une partie</button>
+      <div class="divider"><span>ou rejoindre avec un code</span></div>
+      <div class="row">
+        <input id="joinCode" class="code-input grow" placeholder="CODE" maxlength="6" autocomplete="off">
+        <button id="join" class="ghost">Rejoindre</button>
+      </div>
+      <p class="hint">Sans compte, tu joues en invité. Partage le code à ton adversaire pour qu'il rejoigne la partie.</p>
     </div>
   </div>
 
-  <div class="card" id="lobbyCard" hidden>
-    <h2>🟢 Joueurs</h2>
-    <div id="playersList"></div>
-    <h2>🏆 Classement</h2>
-    <div id="leaderboard"></div>
-    <h2>📜 Mon historique</h2>
-    <div id="history"></div>
-  </div>
-
-  <div class="card">
-    <h2>Partie privée (code)</h2>
-    <label>Ton nom <input id="name" maxlength="24" placeholder="Ex : Wikensley"></label>
-    <button id="create">Créer une partie</button>
-    <div class="row"><input id="joinCode" placeholder="Code de la partie" maxlength="6"><button id="join">Rejoindre</button></div>
-    <p class="hint">Sans compte, tu joues en invité. Avec un compte, tes victoires comptent au classement.</p>
-  </div>
-  <p id="error" class="error"></p>
+  <p id="error" class="error" role="alert"></p>
   <p id="info" class="info"></p>
 </section>
 
+<section id="screenPlayers" class="screen" hidden>
+  <div class="page-head">
+    <span class="kicker kicker-green">Lobby</span>
+    <h2>Joueurs</h2>
+    <p id="playersSummary">Les joueurs inscrits et leur statut en temps réel.</p>
+  </div>
+  <div id="playersList" class="stack"></div>
+</section>
+
+<section id="screenRanking" class="screen" hidden>
+  <div class="page-head">
+    <span class="kicker kicker-gold">Compétition</span>
+    <h2>Classement</h2>
+    <p>Les meilleurs joueurs, classés par victoires.</p>
+  </div>
+  <div class="rank-table card">
+    <div class="rank-head"><span>Rang</span><span>Joueur</span><span>V</span><span>D</span><span>Parties</span></div>
+    <div id="leaderboard"></div>
+  </div>
+</section>
+
+<section id="screenHistory" class="screen" hidden>
+  <div class="page-head">
+    <span class="kicker">Mes parties</span>
+    <h2>Historique</h2>
+    <p id="historySummary">Tes dernières manches jouées avec ce compte.</p>
+  </div>
+  <div id="history" class="stack"></div>
+</section>
+
 <div id="challengeBanner" hidden>
+  <div class="challenge-icon">⚔</div>
   <p id="challengeText"></p>
   <div class="row center">
-    <button id="challengeAccept">Accepter le défi</button>
+    <button id="challengeAccept" class="primary">Accepter le défi</button>
     <button id="challengeRefuse" class="danger">Refuser</button>
   </div>
 </div>
 
 <section id="game" hidden>
   <div id="scorebar"></div>
-  <p id="status"></p>
-  <p id="timers"></p>
-  <div id="boardWrap"><div id="board"></div></div>
-  <div class="row center">
-    <button id="zoomOut">−</button><button id="centerBtn">Centrer</button><button id="zoomIn">+</button>
+  <div class="status-line">
+    <p id="status"></p>
+    <p id="timers"></p>
   </div>
-  <p class="hint">Glisse pour déplacer le plateau · double-clic / double-tap sur une case pour jouer</p>
-  <div class="row center">
-    <button id="rematch" hidden>Revanche</button>
+  <div id="boardWrap">
+    <div id="board"></div>
+    <div class="board-tools">
+      <button id="zoomOut" aria-label="Zoom arrière">−</button>
+      <button id="centerBtn">Centrer</button>
+      <button id="zoomIn" aria-label="Zoom avant">+</button>
+    </div>
+  </div>
+  <p class="hint center">Glisse pour déplacer le plateau · double-tap sur une case pour jouer</p>
+  <div class="row center actions">
+    <button id="rematch" class="primary" hidden>Revanche</button>
     <button id="abandon" class="danger">Abandonner</button>
     <button class="ghost" id="quitGame">Quitter</button>
   </div>
-  <div id="chatBox">
+  <div id="chatBox" class="card">
+    <div class="card-head"><h2>Chat</h2><span class="tag">Adversaire</span></div>
     <div id="chatLog"></div>
-    <div class="row"><input id="chatInput" placeholder="Message à ton adversaire…" maxlength="300"><button id="chatSend">Envoyer</button></div>
+    <div class="row">
+      <input id="chatInput" class="grow" placeholder="Message à ton adversaire…" maxlength="300">
+      <button id="chatSend" class="primary">Envoyer</button>
+    </div>
     <div class="row quick">
       <button data-q="Bien joué ! 👏">Bien joué ! 👏</button>
       <button data-q="Tu prépares un 3×3 ? 👀">Tu prépares un 3×3 ? 👀</button>
@@ -78,6 +151,28 @@
     </div>
   </div>
 </section>
+</main>
+
+<footer>Morpion · 5 alignés sur plateau sans limites</footer>
+
+<nav id="tabbar" class="tabbar" hidden aria-label="Navigation principale">
+  <button type="button" data-screen="home" aria-label="Jouer">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l5 5M10 5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="16.5" cy="16.5" r="4" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.2" opacity=".45"/></svg>
+    <span>Jouer</span>
+  </button>
+  <button type="button" data-screen="players" aria-label="Joueurs">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 19c.7-3 2.8-4.5 5.5-4.5S13.8 16 14.5 19M16 5.2a3.4 3.4 0 0 1 0 5.9M17.8 14.8c1.6.7 2.5 2.1 2.9 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Joueurs</span>
+  </button>
+  <button type="button" data-screen="ranking" aria-label="Classement">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 5H4.5a2.5 2.5 0 0 0 2.7 4M17 5h2.5a2.5 2.5 0 0 1-2.7 4M12 14v3M8.5 20h7M10 17h4l.6 3H9.4L10 17Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Classement</span>
+  </button>
+  <button type="button" data-screen="history" aria-label="Historique">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6M4 12V6.5M4 12h5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Historique</span>
+  </button>
+</nav>
 <script src="app.js"></script>
 </body>
 </html>
